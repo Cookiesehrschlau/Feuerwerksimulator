@@ -1,5 +1,5 @@
 # Feuerwerksimulator
 
-## [▶ Spiel starten](HIER-PAGES-LINK-EINSETZEN)
+## [▶ Spiel starten](https://cookiesehrschlau.github.io/Feuerwerksimulator/)
 
 Funkenstadt – ein Feuerwerk-Simulator mit Zerstörung (Prototyp).

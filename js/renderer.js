@@ -2,14 +2,14 @@
 // ---------- WebGL2 Renderer: Formen, Schatten, AO, Funkenstreifen, Bloom ----------
 const MAXL = 32;
 const QUALITY = {
-  ultra: { shadow: 4096, ao: true, msaa: 4, dpr: 2, grass: 1 },
-  hoch: { shadow: 2048, ao: true, msaa: 4, dpr: 1.5, grass: 1 },
-  mittel: { shadow: 1024, ao: false, msaa: 2, dpr: 1, grass: 0.5 },
-  niedrig: { shadow: 0, ao: false, msaa: 0, dpr: 0.75, grass: 0 }
+  ultra: { shadow: 4096, tap: 24, vol: 1, ao: true, msaa: 4, dpr: 2, grass: 1 },
+  hoch: { shadow: 2048, tap: 16, vol: 1, ao: true, msaa: 4, dpr: 1.5, grass: 1 },
+  mittel: { shadow: 1024, tap: 8, vol: 1, ao: false, msaa: 2, dpr: 1, grass: 0.5 },
+  niedrig: { shadow: 0, tap: 0, vol: 0, ao: false, msaa: 0, dpr: 0.75, grass: 0 }
 };
 const CULL = { p: null, f: null };
 const R = (() => {
-  let gl, canvas, progBox, progShadow, progSpark, progSmoke, progSky, progBlur, progAO, progComp, triVAO;
+  let gl, canvas, progBox, progShadow, progSpark, progSmoke, progSky, progDown, progUp, progAO, progComp, triVAO;
   let fbo = null, shadow = null, W = 0, H = 0, key = '', hdr = false;
   const INST = 19;
   // Gruppen: 0 Quader, 1 Zylinder, 2 Kugel/Laub, 3 Kegel, 4 Glas, 5 Gras
@@ -40,6 +40,19 @@ float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+1.0),f.x), f.y); }
 float fbm(vec2 p){ return noise(p)*0.55+noise(p*2.3)*0.3+noise(p*5.1)*0.15; }`;
 
+  const AIR = `
+uniform int uNL, uVol; uniform vec4 uLP[${MAXL}]; uniform vec3 uLC[${MAXL}]; uniform float uScat;
+vec3 inscatter(vec3 ro, vec3 rd, float dmax){
+  vec3 sum = vec3(0.0);
+  if(uVol==0) return sum;
+  for(int i=0;i<uNL;i++){
+    vec3 q = uLP[i].xyz - ro; float b = dot(q,rd); float h = sqrt(max(dot(q,q)-b*b, 0.0)+0.6);
+    float a = (atan((dmax-b)/h)+atan(b/h))/h;
+    float fall = 1.0/(1.0+h*h/(uLP[i].w*3.0+4.0));
+    sum += uLC[i]*uLP[i].w*a*fall*fall;
+  }
+  return sum*uScat;
+}`;
   const VSCOMMON = `
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aN;
 layout(location=2) in vec3 iP; layout(location=3) in vec4 iQ; layout(location=4) in vec3 iS;
@@ -63,9 +76,10 @@ void main(){
 in vec3 vW, vL, vNL, vH, vO; flat in vec4 vQ; in vec4 vC; flat in vec2 vM;
 uniform vec3 uCam, uAmb, uSunDir, uSunCol, uFogCol, uZen; uniform float uFog, uWet, uTexel, uRefl; uniform int uRound, uShadowOn;
 uniform mat4 uShadowM; uniform sampler2DShadow uSh;
-uniform int uNL; uniform vec4 uLP[${MAXL}]; uniform vec3 uLC[${MAXL}];
+uniform int uTap;
 out vec4 o;
 ${NOISE}
+${AIR}
 vec3 rot(vec4 q, vec3 v){ return v + 2.0*cross(q.xyz, cross(q.xyz,v)+q.w*v); }
 void main(){
   int pat = int(vM.x+0.5);
@@ -135,8 +149,10 @@ void main(){
   if(uShadowOn==1 && sun>0.0){
     vec4 s = uShadowM*vec4(vW + n*0.045,1.0); vec3 p = s.xyz*0.5+0.5;
     if(p.x>0.0&&p.x<1.0&&p.y>0.0&&p.y<1.0&&p.z<1.0){
-      float a=0.0; for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) a+=texture(uSh, vec3(p.xy+vec2(x,y)*uTexel*1.2, p.z-0.0012));
-      vis = a/9.0;
+      float a=0.0, w0=hash(gl_FragCoord.xy)*6.283;
+      for(int i=0;i<uTap;i++){ float r=sqrt((float(i)+0.5)/float(uTap)), an=float(i)*2.39996+w0;
+        a+=texture(uSh, vec3(p.xy+vec2(cos(an),sin(an))*r*uTexel*2.8, p.z-0.0014)); }
+      vis = a/float(max(uTap,1));
       float edge = max(abs(p.x-0.5),abs(p.y-0.5)); vis = mix(vis,1.0,smoothstep(0.42,0.5,edge));
     }
   }
@@ -153,7 +169,10 @@ void main(){
   vec3 col = base*(amb + uSunCol*sun*vis);
   if(pat!=7) col += base*(uZen*0.8+uSunCol*0.15*vis)*pow(1.0-clamp(dot(n,Vd),0.0,1.0),3.0);
   col += base*uSunCol*vec3(0.12,0.08,0.04)*max(-n.y,0.0);
-  vec3 spec = uSunCol*pow(max(dot(n,normalize(uSunDir+Vd)),0.0),spow)*gloss*vis*1.4;
+  float rough = clamp(sqrt(2.0/(spow+2.0)), 0.08, 1.0), a2 = rough*rough*rough*rough;
+  vec3 hs = normalize(uSunDir+Vd); float nh = max(dot(n,hs),0.0), dd = nh*nh*(a2-1.0)+1.0;
+  float fs = 0.04+0.96*pow(1.0-max(dot(Vd,hs),0.0),5.0);
+  vec3 spec = uSunCol*sun*vis*min(a2/(3.14159*dd*dd),24.0)*(0.25+fs)*gloss*0.9;
   float wet = uWet*(n.y>0.7?1.0:0.35);
   if(wet>0.0){ col*=1.0-0.25*wet; }
   for(int i=0;i<uNL;i++){
@@ -179,7 +198,12 @@ void main(){
   col += base*vM.y;
   float dist = length(uCam-vW);
   float f = 1.0 - exp(-dist*uFog*(pat==14 ? 0.3 : 1.0));
-  col = mix(col, uFogCol, f);
+  float tief = 1.0+1.4*exp(-max(vW.y,0.0)*0.45); // Bodennebel
+  f = 1.0 - exp(-dist*uFog*(pat==14 ? 0.3 : tief*0.75));
+  vec3 rd = (vW-uCam)/max(dist,0.001);
+  vec3 fc = uFogCol + uSunCol*pow(max(dot(rd,uSunDir),0.0),8.0)*0.35;
+  col = mix(col, fc, f);
+  col += inscatter(uCam, rd, dist);
   o = vec4(col, alpha);
 }`;
   const shadowVS = VSCOMMON + `void main(){ gl_Position = uVP*vec4(worldPos(),1.0); }`;
@@ -228,8 +252,9 @@ void main(){ vec2 p=gl_PointCoord*2.0-1.0; float r=length(p);
 
   const triVS = `out vec2 vUV; void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); vUV=p; gl_Position=vec4(p*2.0-1.0,0.0,1.0); }`;
   const skyFS = `
-in vec2 vUV; uniform vec3 uF,uRt,uUp,uZen,uHor,uSunDir; uniform float uNight,uCloud,uT,uFlash; uniform vec3 uFlashCol; out vec4 o;
+in vec2 vUV; uniform vec3 uF,uRt,uUp,uZen,uHor,uSunDir; uniform float uNight,uCloud,uT,uFlash; uniform vec3 uFlashCol, uCam; out vec4 o;
 ${NOISE}
+${AIR}
 void main(){
   vec2 p = vUV*2.0-1.0; vec3 d = normalize(uF + uRt*p.x + uUp*p.y);
   float h = max(d.y,0.0);
@@ -266,16 +291,32 @@ void main(){
       c = hc + vec3(1.0,0.7,0.35)*lit*uNight*(0.5+fi); }
   }
   c += uFlashCol*uFlash*0.05;
+  c += inscatter(uCam, d, 220.0);
   o = vec4(c,1.0);
 }`;
-  const blurFS = `
-in vec2 vUV; uniform sampler2D uT; uniform vec2 uD; uniform float uTh; out vec4 o;
+  const downFS = `
+in vec2 vUV; uniform sampler2D uT; uniform vec2 uD; uniform int uFirst; uniform float uTh; out vec4 o;
+vec3 g(float x, float y){ return min(texture(uT,vUV+vec2(x,y)*uD).rgb, vec3(24.0)); }
+float kw(vec3 c){ return 1.0/(1.0+dot(c,vec3(0.2126,0.7152,0.0722))); }
 void main(){
-  vec3 c = texture(uT,vUV).rgb*0.25;
-  c += texture(uT,vUV+vec2(uD.x,uD.y)).rgb*0.1875; c += texture(uT,vUV-vec2(uD.x,uD.y)).rgb*0.1875;
-  c += texture(uT,vUV+vec2(uD.x,-uD.y)).rgb*0.1875; c += texture(uT,vUV-vec2(uD.x,-uD.y)).rgb*0.1875;
-  if(uTh>0.0){ float l=max(c.r,max(c.g,c.b)); c *= max(l-uTh,0.0)/max(l,1e-4); c=min(c,vec3(12.0)); }
-  o = vec4(c,1.0);
+  vec3 a=g(-2.,2.), b=g(0.,2.), c=g(2.,2.), d=g(-2.,0.), e=g(0.,0.), f=g(2.,0.), h=g(-2.,-2.), i=g(0.,-2.), k=g(2.,-2.);
+  vec3 j=g(-1.,1.), l=g(1.,1.), m=g(-1.,-1.), n=g(1.,-1.);
+  vec3 g0=(j+l+m+n)*0.25, g1=(a+b+d+e)*0.25, g2=(b+c+e+f)*0.25, g3=(d+e+h+i)*0.25, g4=(e+f+i+k)*0.25;
+  vec3 r;
+  if(uFirst==1){ // Karis-Mittel gegen Flimmern, weiche Schwelle
+    float w0=0.5*kw(g0), w1=0.125*kw(g1), w2=0.125*kw(g2), w3=0.125*kw(g3), w4=0.125*kw(g4);
+    r=(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+    float lu=max(r.r,max(r.g,r.b)); r*=smoothstep(uTh,uTh+1.1,lu);
+  } else r=g0*0.5+(g1+g2+g3+g4)*0.125;
+  o=vec4(r,1.0);
+}`;
+  const upFS = `
+in vec2 vUV; uniform sampler2D uT; uniform vec2 uD; out vec4 o;
+void main(){
+  vec3 r = texture(uT,vUV).rgb*4.0;
+  r += (texture(uT,vUV+vec2(uD.x,0)).rgb+texture(uT,vUV-vec2(uD.x,0)).rgb+texture(uT,vUV+vec2(0,uD.y)).rgb+texture(uT,vUV-vec2(0,uD.y)).rgb)*2.0;
+  r += texture(uT,vUV+uD).rgb+texture(uT,vUV-uD).rgb+texture(uT,vUV+vec2(uD.x,-uD.y)).rgb+texture(uT,vUV+vec2(-uD.x,uD.y)).rgb;
+  o = vec4(r/16.0*0.85, 1.0);
 }`;
   const aoFS = `
 in vec2 vUV; uniform sampler2D uD; uniform vec2 uHalf; out vec4 o;
@@ -288,17 +329,17 @@ void main(){
   float a = fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*6.283;
   vec2 rad = vec2(0.55)/(uHalf*z)*0.5; rad = min(rad, vec2(0.12));
   float occ=0.0;
-  for(int i=0;i<12;i++){
-    float t=(float(i)+0.5)/12.0, an=a+float(i)*2.4;
+  for(int i=0;i<20;i++){
+    float t=(float(i)+0.5)/20.0, an=a+float(i)*2.4;
     vec3 q = pos(vUV+vec2(cos(an),sin(an))*rad*t);
     vec3 v = q-p; float l=length(v);
     occ += max(dot(n,v/max(l,0.001))-0.12,0.0) * smoothstep(1.1,0.2,l);
   }
-  float ao = clamp(1.0-occ/12.0*1.9, 0.25, 1.0);
+  float ao = clamp(1.0-occ/20.0*2.1, 0.25, 1.0);
   o = vec4(vec3(mix(ao,1.0,smoothstep(40.0,70.0,z))),1.0);
 }`;
   const compFS = `
-in vec2 vUV; uniform sampler2D uS,uB0,uB1,uB2,uB3,uAO; uniform float uK, uSat, uCon, uExpo; uniform int uUseAO; out vec4 o;
+in vec2 vUV; uniform sampler2D uS,uB0,uAO; uniform float uK, uSat, uCon, uExpo, uNight; uniform int uUseAO; out vec4 o;
 void main(){
   vec3 c = texture(uS,vUV).rgb;
   if(uUseAO==1){ vec2 px = 1.0/vec2(textureSize(uAO,0)); float a=0.0;
@@ -307,13 +348,18 @@ void main(){
   vec2 sp = 1.0/vec2(textureSize(uS,0));
   vec3 nb = (texture(uS,vUV+vec2(sp.x,0)).rgb+texture(uS,vUV-vec2(sp.x,0)).rgb+texture(uS,vUV+vec2(0,sp.y)).rgb+texture(uS,vUV-vec2(0,sp.y)).rgb)*0.25;
   c += clamp(c-nb, -0.08, 0.08)*0.6; c = max(c, 0.0);
-  vec3 b = texture(uB0,vUV).rgb*0.45 + texture(uB1,vUV).rgb*0.55 + texture(uB2,vUV).rgb*0.7 + texture(uB3,vUV).rgb*0.85;
-  c += b*uK*0.5;
-  c *= uExpo;
-  c = (c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14); // Filmkurve
-  float lum = dot(c,vec3(0.299,0.587,0.114)); c = mix(vec3(lum),c,uSat);
-  c = mix(c, c*c*(3.0-2.0*c), uCon); c *= mix(vec3(0.95,0.98,1.06), vec3(1.05,1.01,0.95), smoothstep(0.1,0.7,lum));
-  vec2 q = vUV-0.5; c *= 1.0-dot(q,q)*0.42;
+  vec2 q = vUV-0.5;
+  c += texture(uB0,vUV).rgb*uK*mix(0.2,0.38,uNight);
+  c *= uExpo*mix(0.66, 1.0, uNight); // Tag nicht mehr überstrahlt
+  // ACES-Filmkurve, Farbton der hellen Funken bleibt erhalten
+  float pk = max(c.r,max(c.g,c.b));
+  vec3 kanal = (c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14);
+  float tp = (pk*(2.51*pk+0.03))/(pk*(2.43*pk+0.59)+0.14);
+  c = mix(kanal, c*(tp/max(pk,1e-4)), 0.35);
+  float lum = dot(c,vec3(0.299,0.587,0.114)); c = max(mix(vec3(lum),c,uSat), 0.0);
+  c = mix(c, c*c*(3.0-2.0*c), uCon + (1.0-uNight)*0.14);
+  c *= mix(mix(vec3(0.95,0.98,1.04), vec3(0.88,0.97,1.14), uNight), vec3(1.05,1.01,0.95), smoothstep(0.08,0.7,lum));
+  c *= 1.0-dot(q,q)*0.55;
   c += (fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/255.0;
   o = vec4(pow(clamp(c,0.0,1.0), vec3(0.93)),1.0);
 }`;
@@ -384,7 +430,7 @@ void main(){
     maxPt = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
     maxSamples = gl.getParameter(gl.MAX_SAMPLES);
     progBox = prog(boxVS, boxFS); progShadow = prog(shadowVS, shadowFS); progSpark = prog(sparkVS, sparkFS); progSmoke = prog(smokeVS, smokeFS);
-    progSky = prog(triVS, skyFS); progBlur = prog(triVS, blurFS); progAO = prog(triVS, aoFS); progComp = prog(triVS, compFS);
+    progSky = prog(triVS, skyFS); progDown = prog(triVS, downFS); progUp = prog(triVS, upFS); progAO = prog(triVS, aoFS); progComp = prog(triVS, compFS);
     const cube = cubeMesh();
     groups.push(makeGroup(cube, 30000, 0, true), makeGroup(cylMesh(14, 0.5), 12000, 1, true), makeGroup(sphereMesh(), 14000, 1, true),
       makeGroup(cylMesh(14, 0), 4000, 1, true), makeGroup(cube, 4000, 0, false), makeGroup(cylMesh(4, 0), 9000, 1, false), makeGroup(rockMesh(), 200, 1, false), makeGroup(roundMesh(), 12000, 0, true));
@@ -423,11 +469,11 @@ void main(){
     if (k === key) return q;
     key = k; W = w; H = h; canvas.width = w; canvas.height = h;
     if (fbo) {
-      for (const t of [fbo.scene, fbo.ao, ...fbo.a, ...fbo.b]) { gl.deleteFramebuffer(t.f); gl.deleteTexture(t.t); if (t.d) gl.deleteTexture(t.d); }
+      for (const t of [fbo.scene, fbo.ao, ...fbo.a]) { gl.deleteFramebuffer(t.f); gl.deleteTexture(t.t); if (t.d) gl.deleteTexture(t.d); }
       if (fbo.ms) { gl.deleteFramebuffer(fbo.ms.f); fbo.ms.rb.forEach(r => gl.deleteRenderbuffer(r)); }
     }
-    fbo = { scene: target(w, h, true), ao: target(Math.max(1, w >> 1), Math.max(1, h >> 1)), a: [], b: [], ms: q.msaa && maxSamples >= 2 ? multisample(w, h, Math.min(q.msaa, maxSamples)) : null };
-    for (let i = 0; i < 4; i++) { const s = 2 << i; fbo.a.push(target(Math.max(1, w / s | 0), Math.max(1, h / s | 0))); fbo.b.push(target(Math.max(1, w / s | 0), Math.max(1, h / s | 0))); }
+    fbo = { scene: target(w, h, true), ao: target(Math.max(1, w >> 1), Math.max(1, h >> 1)), a: [], ms: q.msaa && maxSamples >= 2 ? multisample(w, h, Math.min(q.msaa, maxSamples)) : null };
+    for (let i = 0; i < 6; i++) { const s = 2 << i; fbo.a.push(target(Math.max(1, w / s | 0), Math.max(1, h / s | 0))); }
     if (shadow && shadow.size !== q.shadow) { gl.deleteFramebuffer(shadow.f); gl.deleteTexture(shadow.t); shadow = null; }
     if (!shadow) {
       const size = q.shadow || 1;
@@ -505,7 +551,12 @@ void main(){
     const f = lookDir(yaw, pitch);
     const rt = [Math.cos(yaw), 0, -Math.sin(yaw)];
     const up = V.cross(rt, f);
+    const nl = Math.min(lights.length, MAXL), lp = new Float32Array(MAXL * 4), lc = new Float32Array(MAXL * 3);
+    for (let i = 0; i < nl; i++) { const l = lights[i]; lp.set([l.p[0], l.p[1], l.p[2], l.i], i * 4); lc.set(l.c, i * 3); }
+    const scat = (0.0011 + env.fog * 0.12) * (0.06 + 0.94 * env.night) * (hdr ? 1 : 0.6);
+    const air = u => { gl.uniform1i(u.uNL, nl); gl.uniform1i(u.uVol, q.vol); gl.uniform1f(u.uScat, scat); gl.uniform4fv(u.uLP, lp); gl.uniform3fv(u.uLC, lc); };
     let u = progSky.u; gl.useProgram(progSky.p); gl.bindVertexArray(triVAO);
+    air(u); gl.uniform3fv(u.uCam, cam);
     gl.uniform3fv(u.uF, f); gl.uniform3fv(u.uRt, V.mul(rt, t * W / H)); gl.uniform3fv(u.uUp, V.mul(up, t));
     gl.uniform3fv(u.uZen, env.zen); gl.uniform3fv(u.uHor, env.hor); gl.uniform3fv(u.uSunDir, env.sunDir);
     gl.uniform1f(u.uNight, env.night); gl.uniform1f(u.uCloud, env.cloud); gl.uniform1f(u.uT, time);
@@ -518,15 +569,9 @@ void main(){
     gl.uniform3fv(u.uAmb, env.amb); gl.uniform3fv(u.uSunDir, env.sunDir); gl.uniform3fv(u.uSunCol, env.sunCol);
     gl.uniform3fv(u.uFogCol, env.hor); gl.uniform3fv(u.uZen, env.zen); gl.uniform1f(u.uFog, env.fog); gl.uniform1f(u.uWet, Math.max(env.wet, SET.nass)); gl.uniform1f(u.uRefl, SET.refl);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadow.t); gl.uniform1i(u.uSh, 0);
-    gl.uniform1i(u.uShadowOn, sm ? 1 : 0); gl.uniform1f(u.uTexel, 1 / Math.max(1, shadow.size));
+    gl.uniform1i(u.uShadowOn, sm ? 1 : 0); gl.uniform1i(u.uTap, q.tap); gl.uniform1f(u.uTexel, 1 / Math.max(1, shadow.size));
     if (sm) gl.uniformMatrix4fv(u.uShadowM, false, sm);
-    const nl = Math.min(lights.length, MAXL);
-    gl.uniform1i(u.uNL, nl);
-    if (nl) {
-      const lp = new Float32Array(nl * 4), lc = new Float32Array(nl * 3);
-      for (let i = 0; i < nl; i++) { const l = lights[i]; lp.set([l.p[0], l.p[1], l.p[2], l.i], i * 4); lc.set(l.c, i * 3); }
-      gl.uniform4fv(u.uLP, lp); gl.uniform3fv(u.uLC, lc);
-    }
+    air(u);
     for (const i of [0, 1, 2, 3, 6, 7]) drawGroup(groups[i], u);
     gl.disable(gl.CULL_FACE); drawGroup(groups[5], u); gl.enable(gl.CULL_FACE);
     // Glas
@@ -560,21 +605,26 @@ void main(){
       gl.uniform2f(progAO.u.uHalf, t * W / H, t);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    // 4) Bloom
-    gl.useProgram(progBlur.p); u = progBlur.u; gl.uniform1i(u.uT, 0);
+    // 4) Bloom: stufenweise verkleinern, dann weich aufaddieren
+    gl.useProgram(progDown.p); u = progDown.u; gl.uniform1i(u.uT, 0);
     let src = fbo.scene;
-    for (let i = 0; i < 4; i++) {
-      const a = fbo.a[i], b = fbo.b[i];
+    fbo.a.forEach((a, i) => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, a.f); gl.viewport(0, 0, a.w, a.h); gl.bindTexture(gl.TEXTURE_2D, src.t);
-      gl.uniform2f(u.uD, 1 / src.w, 1 / src.h); gl.uniform1f(u.uTh, i === 0 ? (hdr ? 1.0 : 0.75) : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.bindTexture(gl.TEXTURE_2D, a.t);
-      gl.uniform2f(u.uD, 1.5 / a.w, 1.5 / a.h); gl.uniform1f(u.uTh, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      src = b;
+      gl.uniform2f(u.uD, 1 / src.w, 1 / src.h); gl.uniform1i(u.uFirst, i ? 0 : 1); gl.uniform1f(u.uTh, hdr ? 0.45 + (1 - env.night) * 0.95 : 0.6 + (1 - env.night) * 0.3); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      src = a;
+    });
+    gl.useProgram(progUp.p); u = progUp.u; gl.uniform1i(u.uT, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    for (let i = fbo.a.length - 1; i > 0; i--) {
+      const from = fbo.a[i], to = fbo.a[i - 1];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.bindTexture(gl.TEXTURE_2D, from.t);
+      gl.uniform2f(u.uD, 1 / from.w, 1 / from.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
+    gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
     gl.useProgram(progComp.p); u = progComp.u;
-    [fbo.scene, ...fbo.b, fbo.ao].forEach((tx, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx.t); });
-    gl.uniform1i(u.uS, 0); gl.uniform1i(u.uB0, 1); gl.uniform1i(u.uB1, 2); gl.uniform1i(u.uB2, 3); gl.uniform1i(u.uB3, 4); gl.uniform1i(u.uAO, 5);
+    [fbo.scene, fbo.a[0], fbo.ao].forEach((tx, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx.t); });
+    gl.uniform1i(u.uS, 0); gl.uniform1i(u.uB0, 1); gl.uniform1i(u.uAO, 2); gl.uniform1f(u.uNight, env.night);
     gl.uniform1i(u.uUseAO, q.ao ? 1 : 0); gl.uniform1f(u.uK, SET.bloom); gl.uniform1f(u.uSat, SET.sat); gl.uniform1f(u.uCon, SET.con); gl.uniform1f(u.uExpo, SET.expo);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.activeTexture(gl.TEXTURE0);

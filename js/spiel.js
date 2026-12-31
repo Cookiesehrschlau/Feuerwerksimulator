@@ -276,7 +276,7 @@ function environment() {
   let hor = mix([0.028, 0.038, 0.078], [0.6, 0.26, 0.14], [0.62, 0.76, 0.92]);
   const grey = mix([0.022, 0.026, 0.036], [0.2, 0.17, 0.18], [0.52, 0.55, 0.6]);
   zen = zen.map((v, i) => lerp(v, grey[i] * 0.7, cloud)); hor = hor.map((v, i) => lerp(v, grey[i], cloud));
-  const amb = mix([0.12, 0.14, 0.24], [0.28, 0.22, 0.3], [0.46, 0.52, 0.64]);
+  const amb = mix([0.075, 0.095, 0.18], [0.28, 0.22, 0.3], [0.46, 0.52, 0.64]);
   const sun = mix([0.24, 0.3, 0.48], [1.1, 0.55, 0.24], [1.25, 1.14, 0.94]).map(v => v * (1 - cloud * 0.65));
   return {
     zen, hor, amb, sunCol: sun, sunDir: V.norm(day > 0.3 ? [0.55, 0.2 + (day - 0.3) * 1.0, 0.45] : [-0.55, 0.6, 0.35]),

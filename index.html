@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Funkenstadt – Feuerwerk-Simulator</title>
+
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="info"></div><div id="extra"></div>
+  <div id="cross"></div><div id="target"></div><div id="help"></div>
+  <div id="bar"><div id="favs"></div><div id="tools"></div></div>
+  <div id="touch"><div id="joy"><div id="knob"></div></div><div id="pad"></div></div>
+  <div id="ver">Funkenstadt v0.24 · 30.12.2026 07:22</div>
+</div>
+<div id="toast" role="status"></div>
+<div id="overlay" hidden></div>
+<div id="start"><div class="inner">
+  <h1>FUNKENSTADT</h1>
+  <p>Feuerwerk-Simulator mit Zerstörung · Prototyp</p>
+  <p>Wähle eine Map:</p>
+  <div class="maps" id="startmaps"></div>
+  <p><small>PC: WASD + Maus · Klick aufstellen · F anzünden · M Menü<br>Ton an für Knall und Zischen. Nur ein Spiel – echtes Feuerwerk macht solche Sachen bitte nie nach.</small></p>
+  <p><small>v0.24 · 30.12.2026 07:22</small></p>
+</div></div>
+<script src="js/mathe.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/partikel.js"></script>
+<script src="js/welt.js"></script>
+<script src="js/tueren.js"></script>
+<script src="js/karten.js"></script>
+<script src="js/feuerwerk.js"></script>
+<script src="js/katalog.js"></script>
+<script src="js/gegenstaende.js"></script>
+<script src="js/spiel.js"></script>
+<script src="js/einwohner.js"></script>
+<script src="js/menues.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/modelle.js"></script>
+<script src="js/effekte.js"></script>
+<script src="js/strassen.js"></script>
+<script src="js/tasten.js"></script>
+<script src="js/start.js"></script>
+<script src="js/handy.js"></script>
+<script>addEventListener('load', () => { if (typeof Snd === 'undefined' || typeof itemIcon === 'undefined') document.body.innerHTML = '<div style="font:18px sans-serif;padding:24px;background:#14102a;color:#fff;min-height:100vh">Die Ordner <b>js</b> und <b>css</b> fehlen neben dieser Datei.<br><br>Entpack die ZIP ganz, oder öffne einfach <b>START_HIER.html</b>.</div>'; });</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+FUNKENSTADT v0.24 (Prototyp) - 30.12.2026 07:22
+
+So startest du:
+1. ZIP entpacken.
+2. Funkenstadt.html mit Chrome, Edge oder Firefox öffnen.
+Kein Internet und keine Installation nötig.
+
+Steuerung: WASD + Maus, Mausrad Hotbar, Klick aufstellen, F anzünden,
+Pfeiltasten umsehen, 1-9 Hotbar, T Tempo, V Fliegen, B Kamera, M Menü.
+Die volle Liste steht im Menü unter "Steuerung".
+
+Läuft es ruckelig: Menü > Einstellungen > Auflösung oder Trümmer senken.
+
+Ab v0.24: Die ZIP ganz entpacken. index.html braucht die Ordner js und css daneben (auch auf GitHub).
+
+Am einfachsten: START_HIER.html öffnen. Sie läuft allein, ohne weitere Dateien.

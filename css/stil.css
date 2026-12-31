@@ -1,0 +1,152 @@
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#05070f;color:#eef;font:14px/1.35 system-ui,Segoe UI,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=text],input[type=number]{background:#1a2138;border:1px solid #38446b;border-radius:8px;padding:7px 11px}
+button{cursor:pointer}
+button:hover{border-color:#8ea2ff}
+button.sel,.card.sel{border-color:#ffb62e;box-shadow:0 0 0 1px #ffb62e inset}
+button.go{background:#c2541a;border-color:#ff9a4a;font-weight:700}
+[hidden]{display:none!important}
+#hud>*{position:fixed}
+#info{left:10px;top:8px;text-shadow:0 1px 3px #000;font-weight:600}
+#extra{left:10px;top:30px;text-shadow:0 1px 3px #000;color:#ffd48a}
+#help{left:0;right:0;bottom:122px;text-align:center;font-size:12px;opacity:.75;text-shadow:0 1px 3px #000;pointer-events:none;padding:0 8px}
+#cross{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0008;pointer-events:none}
+#target{left:0;right:0;top:calc(50% + 14px);text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#0d1224e6;border:1px solid #38446b;border-radius:10px;padding:8px 16px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;max-width:92vw;text-align:center}
+#toast.on{opacity:1}
+#bar{left:0;right:0;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+#tools,#favs{display:flex;gap:4px;max-width:100vw;overflow-x:auto;pointer-events:auto;padding:0 4px}
+#tools button{display:flex;flex-direction:column;align-items:center;padding:3px 8px;min-width:66px;background:#10162acc}
+#tools b{font-size:19px}#tools small{font-size:10px;opacity:.8;white-space:nowrap}
+#favs button{font-size:12px;padding:5px 9px;background:#10162acc;white-space:nowrap}
+#ver{left:0;right:0;bottom:2px;text-align:center;font-size:10px;opacity:.55;pointer-events:none}
+body.photo #hud>*{display:none}
+#overlay{position:fixed;inset:0;background:#02040acc;display:flex;align-items:center;justify-content:center;z-index:20;padding:12px}
+.panel{background:#0e1326;border:1px solid #38446b;border-radius:14px;width:min(820px,100%);max-height:100%;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.panel>*{flex-shrink:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+nav,.btns,.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+h3{margin-top:6px;color:#ffb62e;font-size:14px}
+.row{display:flex;align-items:center;gap:10px}
+.row>span:first-child{width:190px;flex:none}
+.row input[type=range]{flex:1;min-width:0}
+.val{width:90px;text-align:right;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.card{background:#161d36;border:1px solid #38446b;border-radius:10px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;text-align:left}
+.card small,.li small{opacity:.7}
+.chips button{width:22px;height:22px;padding:0;border-radius:50%}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.list{display:flex;flex-direction:column;gap:4px;max-height:34vh;overflow:auto}
+.li{display:flex;gap:10px;align-items:center;background:#161d36;border-radius:8px;padding:5px 9px}
+.li span:nth-child(2),.li small{flex:1}
+input[type=number]{width:80px}
+.btns select{max-width:100%}
+th{text-align:left;padding:3px 14px 3px 0;color:#ffd48a;font-weight:600;vertical-align:top}
+#start{position:fixed;inset:0;z-index:10;overflow:auto;background:radial-gradient(circle at 20% 20%,#3a1546 0,transparent 40%),radial-gradient(circle at 82% 28%,#0f3a57 0,transparent 42%),#05070f;display:flex;padding:20px}
+#start .inner{margin:auto;width:min(620px,100%);display:flex;flex-direction:column;gap:14px;text-align:center}
+#start h1{font-size:clamp(34px,9vw,60px);letter-spacing:2px;color:#ffc04a;text-shadow:0 0 24px #ff7a1a}
+#start .card{padding:16px}
+.err{color:#ff8a8a}
+#touch{display:none}
+#joy{position:fixed;left:14px;bottom:150px;width:110px;height:110px;border-radius:50%;background:#ffffff18;border:1px solid #fff4;touch-action:none}
+#knob{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:#ffffff66}
+#pad{position:fixed;right:8px;bottom:150px;display:grid;grid-template-columns:repeat(3,68px);gap:5px}
+#pad button{height:42px;padding:0;font-size:12px;background:#10162acc;touch-action:none}
+body.touch #help{display:none}
+#touch{display:none}
+body.touch #touch{display:block}
+body.photo #touch{display:none}
+body.photo #hud #touch{display:none}
+@media (max-width:700px),(max-height:520px){#tools button{min-width:44px}#tools small{display:none}#info,#extra{font-size:12px}.row>span:first-child{width:120px}#pad{grid-template-columns:repeat(3,56px)}#pad button{height:36px;font-size:11px}#joy{bottom:105px}#pad{bottom:105px}}
+
+/* Feuerwerks-Design */
+body{font-family:"Trebuchet MS",system-ui,sans-serif}
+.panel{background:linear-gradient(165deg,#2a0f3d,#0b0d22 60%);border:3px solid #ffb62e;border-radius:26px;box-shadow:0 0 50px #ff5a1f66}
+.panel h2{color:#ffd166;text-shadow:0 0 14px #ff6b1a}
+button{border-radius:999px}
+.card{background:radial-gradient(circle at 50% 25%,#5a2670,#161033 70%);border:2px solid #6b3fa0;border-radius:22px;align-items:center;text-align:center;transition:transform .15s}
+.card:hover{transform:translateY(-4px) rotate(-1deg);border-color:#ffd166;box-shadow:0 8px 24px #ff7a1a66}
+.card img{width:72px;height:72px}
+#favs{background:linear-gradient(#5b3218,#2e180b);border:2px solid #ffb62e;border-radius:20px;padding:6px 10px;gap:6px}
+#favs .slot{width:64px;height:66px;padding:2px;border-radius:14px;background:#140b22;border:2px solid #6b3fa0;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+#favs .slot.sel{border-color:#ffe08a;box-shadow:0 0 16px #ff8a1f;transform:translateY(-6px)}
+#favs img{width:42px;height:42px}#favs i{font-size:26px;font-style:normal}
+#favs small{font-size:9px;max-width:58px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.empty{align-self:center;padding:0 24px;opacity:.7}
+#tools button{border-radius:16px}
+#help{bottom:152px}
+
+/* Jahrmarkt-Design */
+.panel{width:min(980px,100%);border-image:repeating-linear-gradient(45deg,#ffb62e 0 12px,#c8252c 12px 24px) 8;border-width:8px;border-style:solid;border-radius:0}
+.panel .head h2{font-family:Georgia,serif;font-size:30px;font-style:italic}
+.panel nav{background:#00000055;padding:8px;border-radius:999px;justify-content:center}
+.panel nav button{border:0;background:#2b1a4a}.panel nav button.sel{background:linear-gradient(#ffd166,#ff7a1a);color:#2a0f00;font-weight:700}
+.grid .card{border-radius:50% 50% 18px 18px/28% 28% 18px 18px;padding:18px 10px 12px}
+.card img{filter:drop-shadow(0 6px 4px #0009)}.card:hover img{animation:hop .5s infinite alternate}
+@keyframes hop{to{transform:translateY(-7px) rotate(6deg)}}
+#start{background:radial-gradient(2px 2px at 20% 30%,#fff,#0000),radial-gradient(2px 2px at 70% 15%,#ffd,#0000),radial-gradient(circle at 18% 22%,#ff3d7f55,#0000 18%),radial-gradient(circle at 82% 30%,#3dd6ff55,#0000 20%),linear-gradient(#070a1f,#2a0f3d 70%,#7a2a18)}
+#start h1{font-family:Georgia,serif;font-style:italic;animation:glow 1.6s infinite alternate}
+@keyframes glow{to{text-shadow:0 0 12px #fff,0 0 46px #ff3d7f}}
+#tools{background:#140b22cc;border:2px solid #6b3fa0;border-radius:999px;padding:4px 10px}
+#tools button{width:54px;min-width:54px;height:50px;border:0;background:none;border-radius:50%;justify-content:center}
+#tools button small{display:none}#tools button.sel{background:radial-gradient(#ffd166,#ff6b1a);box-shadow:0 0 18px #ff8a1f}
+#info,#extra{background:#140b22cc;border-left:5px solid #ffb62e;padding:2px 10px;border-radius:0 12px 12px 0}
+#extra{top:36px}
+#favs,#help{display:none!important}
+#tools{max-width:96vw;scrollbar-width:none}#tools button{flex:none}#tools img{width:40px;height:40px}
+#tools button:first-child{display:none}
+#tools button:first-child{display:flex}
+#tools button{border:2px solid #6b3fa0!important;border-radius:12px!important;background:#140b22aa}#tools button.sel{border-color:#ffe08a!important}
+#tools i{font-style:normal;font-size:26px}.card i{font-style:normal;font-size:44px}
+body.touch #pad{right:8px;bottom:86px;grid-template-columns:repeat(3,58px);gap:8px}
+body.touch #pad button{width:58px;height:58px;border-radius:50%;font-size:24px;background:#140b22b0;border:2px solid #ffb62e;touch-action:none;-webkit-touch-callout:none}
+body.touch #joy{left:16px;bottom:92px;width:120px;height:120px}body.touch #knob{left:38px;top:38px}
+body.touch #tools{overflow-x:auto;touch-action:pan-x;max-width:98vw}body.touch #tools button{width:46px;min-width:46px;height:46px}
+body.touch #bar{bottom:8px}
+@media (orientation:portrait){body.touch #joy{bottom:290px}}
+#gfxask{position:fixed;inset:0;z-index:40;background:#070a1ff2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;overflow:auto}
+#gfxask .card{width:min(320px,100%);font-size:20px;border-radius:999px;flex:none}
+body.touch{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+body.touch #pad{display:block;position:fixed;inset:0;pointer-events:none;width:auto}
+body.touch #pad button{position:fixed;pointer-events:auto;width:50px;height:50px;font-size:22px;margin:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) 0}
+body.touch #joy,body.touch #knob{touch-action:none}
+@media (orientation:portrait){body.touch #joy{bottom:84px}}
+body.touch #pad button:nth-child(1){right:14px;bottom:148px;width:78px;height:78px;font-size:34px}
+body.touch #pad button:nth-child(2){right:104px;bottom:96px;width:66px;height:66px}
+body.touch #pad button:nth-child(3){right:14px;bottom:76px;width:62px;height:62px}
+body.touch #pad button:nth-child(6){right:104px;bottom:176px}
+body.touch #pad button:nth-child(4){right:8px;top:8px}
+body.touch #pad button:nth-child(5){right:104px;bottom:238px}
+body.touch #pad button:nth-child(7){right:64px;top:8px}
+body.touch #pad button:nth-child(8){right:120px;top:8px}
+body.touch #pad button:nth-child(10){right:176px;top:8px}
+body.touch #pad button:nth-child(9){right:232px;top:8px}
+html,body,button,canvas{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body.touch,body.touch canvas,body.touch #joy,body.touch #pad button{touch-action:none}
+body.touch input,body.touch select{font-size:16px}
+body.touch #pad button{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;color:#fff;background:#10102066;border:1.5px solid #ffffff55;backdrop-filter:blur(4px)}
+body.touch #pad button:active{background:#ff8a1fcc;transform:scale(.92)}
+body.touch #pad button:nth-child(1){width:58px;height:58px;right:14px;bottom:108px}
+body.touch #pad button:nth-child(2){width:50px;height:50px;right:82px;bottom:72px;color:#ffb62e;border-color:#ffb62e99}
+body.touch #pad button:nth-child(3){width:46px;height:46px;right:16px;bottom:56px}
+body.touch #pad button:nth-child(6){width:40px;height:40px;right:82px;bottom:132px}
+body.touch #pad button:nth-child(4){right:8px;top:8px;bottom:auto}
+body.touch #pad button:nth-child(9){right:54px;top:8px;bottom:auto}
+body.touch #pad button:nth-child(5){right:100px;top:8px;bottom:auto}
+body.touch #pad button:nth-child(7){right:146px;top:8px;bottom:auto}
+body.touch #pad button:nth-child(8){right:192px;top:8px;bottom:auto}
+body.touch #pad button:nth-child(10){right:238px;top:8px;bottom:auto}
+body.touch #joy{width:96px;height:96px;left:14px;bottom:56px;opacity:.6}
+body.touch #knob{width:40px;height:40px;left:28px;top:28px}
+body.touch #tools{padding:2px 6px;gap:4px;background:#140b2288}
+body.touch #tools button{width:36px;min-width:36px;height:36px}
+body.touch #tools button:empty{display:none}
+body.touch #tools:not(:has(img,i)){display:none}
+body.touch #tools img{width:28px;height:28px}body.touch #tools i{font-size:20px}
+body.touch #info,body.touch #extra{font-size:11px;max-width:40vw;opacity:.8}
+@media (orientation:portrait){body.touch #joy{bottom:62px}body.touch #pad button:nth-child(10){right:8px;top:56px}body.touch #info,body.touch #extra{display:none}}
+.tasten{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}.tasten h3{grid-column:1/-1;margin:10px 0 0;color:#ffd166}
+.taste{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0005;padding:4px 10px;border-radius:10px}.taste button{min-width:130px}.taste button.sel{background:#ff8a1f;color:#210}

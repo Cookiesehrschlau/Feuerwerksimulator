@@ -92,6 +92,7 @@ const Snd = (() => {
     glass(p) { for (let i = 0; i < 5; i++) tone(p, rnd(2500, 6000), rnd(1800, 2500), rnd(0.08, 0.25), 0.08); },
     crash(p) { burst(p, { dur: 0.5, gain: 0.55, freq: rnd(300, 900), type: 'bandpass' }); },
     click() { tone(null, 900, 600, 0.06, 0.2); },
+    place(p) { tone(p, 330, 220, 0.14, 0.07); }, // leises, weiches Aufstellen
   };
 })();
 

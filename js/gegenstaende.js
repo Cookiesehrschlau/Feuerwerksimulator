@@ -27,7 +27,7 @@ function updateItems(dt) {
     if (it.gone) { Items.splice(i, 1); continue; }
     if (it.drop > 0) {
       if (it.b.held || it.b.flying) it.drop = 0;
-      else { it.drop -= dt; it.b.q = it.q0.slice(); it.b.w = [0, 0, 0]; if (it.drop <= 0) { it.b.v[0] = it.b.v[2] = 0; it.b.sleep = false; Snd.thump(it.b.p); for (let k = 0; k < 5; k++) FX.puff(it.at(0, -it.d.s[1] / 2, 0), [rnd(-1, 1), .3, rnd(-1, 1)], [.7, .65, .55], .25, 1, .3); } }
+      else { it.drop -= dt; it.b.q = it.q0.slice(); it.b.w = [0, 0, 0]; if (it.drop <= 0) { it.b.v[0] = it.b.v[2] = 0; it.b.sleep = false; Snd.place(it.b.p); for (let k = 0; k < 5; k++) FX.puff(it.at(0, -it.d.s[1] / 2, 0), [rnd(-1, 1), .3, rnd(-1, 1)], [.7, .65, .55], .25, 1, .3); } }
     }
     if (it.state === 'fuse') {
       it.t -= dt;

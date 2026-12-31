@@ -193,7 +193,7 @@ function placeSelected() {
   const d = DEF[G.sel]; if (!d || d.fuseType !== undefined) return null;
   const hit = aim(); if (!hit || hit.t > 25) { UI.toast('Zu weit weg – schau auf den Boden oder ein Objekt'); return null; }
   const it = spawnItem(G.sel, placePos(hit, d.s), itemQuat(), G.variant);
-  G.placed.push(it); Snd.click(); Snd.pop(it.b.p);
+  G.placed.push(it); Snd.place(it.b.p);
   const f = lookDir(G.pl.yaw, 0);
   it.b.p[1] += 0.45; it.b.v = [f[0] * 1.3, 0.4, f[2] * 1.3]; it.drop = 0.8; it.q0 = it.b.q.slice(); World.refresh(it.b);
   return it;

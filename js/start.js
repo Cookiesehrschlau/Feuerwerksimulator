@@ -226,7 +226,8 @@ const UI = (() => {
       G.keys[e.code] = true;
       if (!e.repeat && !e.ctrlKey && !e.metaKey) action(e.code);
     });
-    addEventListener('keyup', e => { G.keys[e.code] = false; });
+    addEventListener('keyup', e => { G.keys[e.code] = false;
+      if (e.code.startsWith('Shift')) for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) G.keys[k] = false; }); // keine hängende Drehung nach dem Rennen
     addEventListener('blur', () => { G.keys = {}; });
     document.addEventListener('pointerlockchange', () => {
       locked = document.pointerLockElement === c;
@@ -237,10 +238,8 @@ const UI = (() => {
     document.addEventListener('mousemove', e => { if (locked && !G.menu) look(clamp(e.movementX, -250, 250), clamp(e.movementY, -250, 250), 0.0023); });
     // Browser verweigert den Mausfang (z. B. in einer Vorschau): Umsehen durch Ziehen
     document.addEventListener('pointerlockerror', () => { if (!everLocked) { noLock = true; toast('Maus lässt sich nicht einfangen: gedrückt halten und ziehen zum Umsehen'); } });
-    let drag = null, edge = 0; // Ersatz, falls der Browser den Mausfang verweigert: Maus bewegen genügt
-    c.addEventListener('mousemove', e => { if (noLock && !locked && !G.menu && !touch) { look(e.movementX, e.movementY, 0.0035); edge = e.clientX < 40 ? -1 : e.clientX > innerWidth - 40 ? 1 : 0; } });
-    c.addEventListener('mouseleave', () => edge = 0);
-    setInterval(() => { if (noLock && edge && G.running && !G.menu) look(edge * 14, 0, 0.0023); }, 16);
+    let drag = null; // Ersatz, falls der Browser den Mausfang verweigert: Maus bewegen genügt
+    c.addEventListener('mousemove', e => { if (noLock && !locked && !G.menu && !touch) { look(e.movementX, e.movementY, 0.0035); } });
     setInterval(() => { c.style.cursor = G.running && !G.menu && !touch ? 'none' : ''; }, 200);
     c.addEventListener('contextmenu', e => e.preventDefault());
     c.addEventListener('pointerdown', e => {
@@ -268,7 +267,7 @@ const UI = (() => {
       drag = null;
     };
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', () => drag = null);
-    c.addEventListener('wheel', e => { e.preventDefault(); if (!G.menu) wheel(Math.sign(e.deltaY || e.deltaX), e.shiftKey); }, { passive: false });
+    c.addEventListener('wheel', e => { e.preventDefault(); if (!G.menu) wheel(Math.sign(e.deltaY || e.deltaX), e.shiftKey && !['KeyW', 'KeyA', 'KeyS', 'KeyD'].some(k => G.keys[k])); }, { passive: false });
 
     // Touch-Steuerung (immer vorbereitet, nur im Touch-Modus sichtbar)
     document.body.classList.toggle('touch', touch);

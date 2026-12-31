@@ -168,7 +168,7 @@ body.touch #info,body.touch #extra{font-size:11px;max-width:40vw;opacity:.8}
   <div id="cross"></div><div id="target"></div><div id="help"></div>
   <div id="bar"><div id="favs"></div><div id="tools"></div></div>
   <div id="touch"><div id="joy"><div id="knob"></div></div><div id="pad"></div></div>
-  <div id="ver">Funkenstadt v0.24 · 30.12.2026 07:22</div>
+  <div id="ver">Funkenstadt v0.25 · 31.12.2026 09:07</div>
 </div>
 <div id="toast" role="status"></div>
 <div id="overlay" hidden></div>
@@ -178,7 +178,7 @@ body.touch #info,body.touch #extra{font-size:11px;max-width:40vw;opacity:.8}
   <p>Wähle eine Map:</p>
   <div class="maps" id="startmaps"></div>
   <p><small>PC: WASD + Maus · Klick aufstellen · F anzünden · M Menü<br>Ton an für Knall und Zischen. Nur ein Spiel – echtes Feuerwerk macht solche Sachen bitte nie nach.</small></p>
-  <p><small>v0.24 · 30.12.2026 07:22</small></p>
+  <p><small>v0.25 · 31.12.2026 09:07</small></p>
 </div></div>
 <script>
 'use strict';
@@ -948,6 +948,7 @@ const Snd = (() => {
     glass(p) { for (let i = 0; i < 5; i++) tone(p, rnd(2500, 6000), rnd(1800, 2500), rnd(0.08, 0.25), 0.08); },
     crash(p) { burst(p, { dur: 0.5, gain: 0.55, freq: rnd(300, 900), type: 'bandpass' }); },
     click() { tone(null, 900, 600, 0.06, 0.2); },
+    place(p) { tone(p, 330, 220, 0.14, 0.07); }, // leises, weiches Aufstellen
   };
 })();
 
@@ -2404,7 +2405,7 @@ function updateItems(dt) {
     if (it.gone) { Items.splice(i, 1); continue; }
     if (it.drop > 0) {
       if (it.b.held || it.b.flying) it.drop = 0;
-      else { it.drop -= dt; it.b.q = it.q0.slice(); it.b.w = [0, 0, 0]; if (it.drop <= 0) { it.b.v[0] = it.b.v[2] = 0; it.b.sleep = false; Snd.thump(it.b.p); for (let k = 0; k < 5; k++) FX.puff(it.at(0, -it.d.s[1] / 2, 0), [rnd(-1, 1), .3, rnd(-1, 1)], [.7, .65, .55], .25, 1, .3); } }
+      else { it.drop -= dt; it.b.q = it.q0.slice(); it.b.w = [0, 0, 0]; if (it.drop <= 0) { it.b.v[0] = it.b.v[2] = 0; it.b.sleep = false; Snd.place(it.b.p); for (let k = 0; k < 5; k++) FX.puff(it.at(0, -it.d.s[1] / 2, 0), [rnd(-1, 1), .3, rnd(-1, 1)], [.7, .65, .55], .25, 1, .3); } }
     }
     if (it.state === 'fuse') {
       it.t -= dt;
@@ -2705,7 +2706,7 @@ function placeSelected() {
   const d = DEF[G.sel]; if (!d || d.fuseType !== undefined) return null;
   const hit = aim(); if (!hit || hit.t > 25) { UI.toast('Zu weit weg – schau auf den Boden oder ein Objekt'); return null; }
   const it = spawnItem(G.sel, placePos(hit, d.s), itemQuat(), G.variant);
-  G.placed.push(it); Snd.click(); Snd.pop(it.b.p);
+  G.placed.push(it); Snd.place(it.b.p);
   const f = lookDir(G.pl.yaw, 0);
   it.b.p[1] += 0.45; it.b.v = [f[0] * 1.3, 0.4, f[2] * 1.3]; it.drop = 0.8; it.q0 = it.b.q.slice(); World.refresh(it.b);
   return it;
@@ -3704,7 +3705,8 @@ const UI = (() => {
       G.keys[e.code] = true;
       if (!e.repeat && !e.ctrlKey && !e.metaKey) action(e.code);
     });
-    addEventListener('keyup', e => { G.keys[e.code] = false; });
+    addEventListener('keyup', e => { G.keys[e.code] = false;
+      if (e.code.startsWith('Shift')) for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) G.keys[k] = false; }); // keine hängende Drehung nach dem Rennen
     addEventListener('blur', () => { G.keys = {}; });
     document.addEventListener('pointerlockchange', () => {
       locked = document.pointerLockElement === c;
@@ -3715,10 +3717,8 @@ const UI = (() => {
     document.addEventListener('mousemove', e => { if (locked && !G.menu) look(clamp(e.movementX, -250, 250), clamp(e.movementY, -250, 250), 0.0023); });
     // Browser verweigert den Mausfang (z. B. in einer Vorschau): Umsehen durch Ziehen
     document.addEventListener('pointerlockerror', () => { if (!everLocked) { noLock = true; toast('Maus lässt sich nicht einfangen: gedrückt halten und ziehen zum Umsehen'); } });
-    let drag = null, edge = 0; // Ersatz, falls der Browser den Mausfang verweigert: Maus bewegen genügt
-    c.addEventListener('mousemove', e => { if (noLock && !locked && !G.menu && !touch) { look(e.movementX, e.movementY, 0.0035); edge = e.clientX < 40 ? -1 : e.clientX > innerWidth - 40 ? 1 : 0; } });
-    c.addEventListener('mouseleave', () => edge = 0);
-    setInterval(() => { if (noLock && edge && G.running && !G.menu) look(edge * 14, 0, 0.0023); }, 16);
+    let drag = null; // Ersatz, falls der Browser den Mausfang verweigert: Maus bewegen genügt
+    c.addEventListener('mousemove', e => { if (noLock && !locked && !G.menu && !touch) { look(e.movementX, e.movementY, 0.0035); } });
     setInterval(() => { c.style.cursor = G.running && !G.menu && !touch ? 'none' : ''; }, 200);
     c.addEventListener('contextmenu', e => e.preventDefault());
     c.addEventListener('pointerdown', e => {
@@ -3746,7 +3746,7 @@ const UI = (() => {
       drag = null;
     };
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', () => drag = null);
-    c.addEventListener('wheel', e => { e.preventDefault(); if (!G.menu) wheel(Math.sign(e.deltaY || e.deltaX), e.shiftKey); }, { passive: false });
+    c.addEventListener('wheel', e => { e.preventDefault(); if (!G.menu) wheel(Math.sign(e.deltaY || e.deltaX), e.shiftKey && !['KeyW', 'KeyA', 'KeyS', 'KeyD'].some(k => G.keys[k])); }, { passive: false });
 
     // Touch-Steuerung (immer vorbereitet, nur im Touch-Modus sichtbar)
     document.body.classList.toggle('touch', touch);

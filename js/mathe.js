@@ -77,7 +77,7 @@ const store = {
 // Globale Einstellungen
 const SET = Object.assign({
   volume: 0.7, bloom: 1.0, destruction: true, fire: true, chain: true, debrisMax: 900,
-  gfx: 'hoch', control: 'auto', dayTime: 0.0, weather: 'klar', wind: 1.0, windDir: 0.6, gravity: 1, slow: 0.2, sens: 1, scale: 1
+  gfx: 'hoch', control: 'auto', dayTime: 0.0, weather: 'klar', wind: 1.0, windDir: 0.6, gravity: 1, slow: 0.2, shake: 1, sens: 1, scale: 1
 }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', SET);
 const windVec = () => [Math.cos(SET.windDir) * SET.wind, 0, Math.sin(SET.windDir) * SET.wind];

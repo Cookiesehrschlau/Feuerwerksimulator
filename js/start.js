@@ -96,7 +96,7 @@ const UI = (() => {
       slider('Spiegelungen', 'refl', 0, 2, 0.1, pct), slider('Nasse Straßen', 'nass', 0, 1, 0.05, pct),
       slider('Helligkeit', 'expo', 0.5, 1.8, 0.05, pct), slider('Farbsättigung', 'sat', 0.5, 1.8, 0.05, pct), slider('Kontrast', 'con', 0, 0.6, 0.02, pct),
       slider('Sichtfeld', 'fov', 55, 100, 1, v => v + '°'), slider('Sichtweite Details', 'sicht', 50, 250, 10, v => v + ' m'),
-      slider('Leuchten (Bloom)', 'bloom', 0, 2, 0.1, pct), slider('Auflösung', 'scale', 0.4, 1.2, 0.1, pct),
+      slider('Leuchten (Bloom)', 'bloom', 0, 2, 0.1, pct), slider('Bildschirmwackeln', 'shake', 0, 2, 0.1, pct), slider('Auflösung', 'scale', 0.4, 1.2, 0.1, pct),
       slider('Lautstärke', 'volume', 0, 1, 0.05, pct, Snd.vol),
       el('h3', {}, 'Steuerung'),
       el('label', { class: 'row' }, el('span', {}, 'Steuerung für'), el('select', { onchange: e => { SET.control = e.target.value; saveSettings(); setTouch(SET.control === 'touch'); } }, [['auto', 'Automatisch'], ['pc', 'PC (Maus + Tastatur)'], ['touch', 'Handy / Tablet']].map(([v, n]) => el('option', { value: v, selected: SET.control === v }, n)))),

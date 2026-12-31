@@ -22,6 +22,7 @@ function burstEffect(p, s) {
   // Licht + Blitz + Knall
   FX.light(p, c1, 130 * k, 1.6); FX.light(p, [1, 0.95, 0.85], 160 * k, 0.18); FX.addFlash(c1, 0.55 * Math.min(1.4, k));
   Snd.bang(p, fx === 'salut' ? 2.2 : 0.8 * k);
+  G_shake(p, (fx === 'salut' ? 380 : 110) * k, 3);
   for (let i = 0; i < 9; i++) FX.puff(V.add(p, V.mul(V.rand(), 1.5 * k)), V.mul(V.rand(), 2), [0.75, 0.75, 0.8], 2.2 * k, rnd(4, 7), 0.22);
   // Basis-Vektoren für Formen, die zum Spieler zeigen
   const toCam = V.norm(V.sub(G_camPos(), p)); toCam[1] *= 0.3;

@@ -1,4 +1,4 @@
-FUNKENSTADT v0.26 (Prototyp) - 31.12.2026 12:57
+FUNKENSTADT v0.27 (Prototyp) - 31.12.2026 13:02
 
 So startest du:
 1. ZIP entpacken.
